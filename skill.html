@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skill | Nur Ichsan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body class="skill-page">
+
+  <header class="site-header">
+    <nav class="nav container">
+      <a href="index.html" class="brand">Nur Ichsan <span>— HR</span></a>
+      <button class="burger" aria-label="Buka menu"><span></span><span></span></button>
+      <ul class="menu">
+        <li><a href="index.html#about">About Me</a></li>
+        <li><a href="index.html#skill" class="active">Skill</a></li>
+        <li><a href="index.html#pengalaman">Pengalaman Kerja</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Isi halaman dibuat otomatis dari assets/data.js -->
+  <main id="page"></main>
+
+  <!-- ===== Menu lingkaran skill (ikut saat di-scroll) ===== -->
+  <div class="dial-wrap" id="dialWrap">
+    <div class="dial" id="dial" aria-label="Pilih skill">
+      <div class="dial-track"></div>
+      <div class="dial-ring" id="dialRing"></div>
+      <div class="dial-center">
+        <b id="dialNum">01</b>
+        <span id="dialName">Payroll</span>
+        <small>Tekan 1–9</small>
+      </div>
+    </div>
+  </div>
+  <button class="dial-fab" id="dialFab" aria-label="Buka menu skill"></button>
+
+  <footer>
+    <div class="container">
+      <span>© <span id="tahun"></span> Nur Ichsan</span>
+      <span>Human Resources Generalist · Mining Industry</span>
+    </div>
+  </footer>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/main.js"></script>
+  <script>
+    var page = document.getElementById("page");
+    var ring = document.getElementById("dialRing");
+    var wrap = document.getElementById("dialWrap");
+    var fab = document.getElementById("dialFab");
+    var STEP = 360 / SKILLS.length;          // jarak sudut antar ikon (40°)
+    var current = -1, rot = 0;
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function li(arr) { return arr.map(function (t) { return "<li>" + t + "</li>"; }).join(""); }
+
+    // ---- Buat tombol ikon + angka di sekeliling lingkaran ----
+    ring.innerHTML = SKILLS.map(function (s, k) {
+      return '<button class="dial-item" data-k="' + k + '" style="--a:' + (k * STEP) + 'deg" title="' + (k + 1) + ". " + s.nama + '">' +
+        iconSVG(ICON_KEY[s.id], 22) + '<span class="dial-no">' + (k + 1) + "</span></button>";
+    }).join("");
+    ring.querySelectorAll(".dial-item").forEach(function (b) {
+      b.addEventListener("click", function () { show(+b.dataset.k, true); wrap.classList.remove("open"); });
+      b.addEventListener("mouseenter", function () { document.getElementById("dialName").textContent = SKILLS[+b.dataset.k].nama; });
+      b.addEventListener("mouseleave", function () { document.getElementById("dialName").textContent = SKILLS[current].nama; });
+    });
+
+    // ---- Tampilkan skill ke-i ----
+    function show(i, push) {
+      if (i === current) return;
+      var s = SKILLS[i];
+
+      // putar lingkaran lewat jalur terpendek, ikon aktif selalu di atas
+      var target = -i * STEP, diff = ((target - rot) % 360 + 540) % 360 - 180;
+      rot += diff;
+      ring.style.setProperty("--rot", rot + "deg");
+      ring.querySelectorAll(".dial-item").forEach(function (b, k) { b.classList.toggle("active", k === i); });
+      document.getElementById("dialNum").textContent = pad(i + 1);
+      document.getElementById("dialName").textContent = s.nama;
+      fab.innerHTML = iconSVG(ICON_KEY[s.id], 24) + "<span>" + (i + 1) + "</span>";
+
+      document.title = s.nama + " | Nur Ichsan";
+      if (push) history.pushState({ i: i }, "", "skill.html?s=" + s.id);
+
+      var html =
+        '<section class="sk-hero"><div class="container sk-container">' +
+          '<p class="crumb"><a href="index.html">Home</a> / <a href="index.html#skill">Skill</a> / ' + s.nama + "</p>" +
+          '<div class="sk-head">' +
+            '<div class="sk-icon">' + iconSVG(ICON_KEY[s.id], 64) + "</div>" +
+            '<div><p class="sk-meta">' + pad(i + 1) + " / " + pad(SKILLS.length) + " · " + s.kategori + "</p>" +
+            '<h1 class="sk-title">' + s.nama + "</h1></div>" +
+          "</div>" +
+          '<p class="sk-summary">' + s.ringkas + "</p>" +
+        "</div></section>" +
+        '<div class="container sk-container"><div class="sk-body">' +
+          '<div><h2>Tentang skill ini</h2><p class="sk-desc">' + s.deskripsi + "</p>" +
+          '<h2>Lingkup pekerjaan</h2><ol class="scope">' + li(s.lingkup) + "</ol></div>" +
+          "<aside>" +
+            '<div class="aside-block"><h2>Tools</h2><div class="chips">' +
+              s.tools.map(function (t) { return '<span class="chip">' + t + "</span>"; }).join("") + "</div></div>" +
+            (s.highlight.length ? '<div class="aside-block"><h2>Pengalaman nyata</h2><ul class="hl">' + li(s.highlight) + "</ul></div>" : "") +
+          "</aside>" +
+        "</div></div>";
+
+      var first = current < 0;
+      current = i;
+      if (first) { page.innerHTML = html; return; }
+      page.classList.add("swap-out");
+      setTimeout(function () {
+        page.innerHTML = html;
+        window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+        page.classList.remove("swap-out");
+      }, 220);
+    }
+
+    // ---- Skill awal dari URL ----
+    var id = new URLSearchParams(location.search).get("s");
+    var start = SKILLS.findIndex(function (s) { return s.id === id; });
+    show(start < 0 ? 0 : start, false);
+    history.replaceState({ i: current }, "", "skill.html?s=" + SKILLS[current].id);
+    window.addEventListener("popstate", function (e) { if (e.state) show(e.state.i, false); });
+
+    // ---- Tombol angka 1–9 di keyboard ----
+    document.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= SKILLS.length) { show(n - 1, true); wrap.classList.remove("open"); }
+      if (e.key === "Escape") wrap.classList.remove("open");
+    });
+
+    // ---- HP: tombol bulat membuka menu lingkaran ----
+    fab.addEventListener("click", function () { wrap.classList.toggle("open"); });
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) wrap.classList.remove("open"); });
+
+    // ---- Menu tetap ikut scroll; baru disembunyikan kalau akan menabrak footer ----
+    var foot = document.querySelector("footer");
+    function checkFooter() {
+      var dialBottom = document.getElementById("dial").getBoundingClientRect().bottom;
+      document.body.classList.toggle("at-footer", foot.getBoundingClientRect().top < dialBottom + 16);
+    }
+    window.addEventListener("scroll", checkFooter, { passive: true });
+    window.addEventListener("resize", checkFooter);
+    checkFooter();
+  </script>
+</body>
+</html>
